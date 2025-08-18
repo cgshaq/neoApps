@@ -19,5 +19,15 @@
     "textColor": "accent",
     "icon": "mdi:file-document-outline",
     "sortname": "docs"
+  },
+  {
+    "section": "threejs",
+    "name": "3D Floor Plan",
+    "description": "Two-story floor plan built with Three.js.",
+    "path": "Apps/floorplan3d/index.html",
+    "color": "primary/60",
+    "borderhoverColor": "primary",
+    "textColor": "primary",
+    "sortname": "floorplan3d"
   }
 ]
