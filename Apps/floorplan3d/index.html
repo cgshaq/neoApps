@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="aqua" class="bg-base-200">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Floor Plan</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4" defer></script>
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5/themes.css" rel="stylesheet" type="text/css" />
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.module.js",
+        "three/examples/jsm/controls/OrbitControls.js": "https://cdn.jsdelivr.net/npm/three@0.150.1/examples/jsm/controls/OrbitControls.js"
+      }
+    }
+  </script>
+</head>
+<body class="bg-base-200 min-h-screen">
+  <div class="w-full h-[80vh]" id="scene-container">
+    <canvas id="floorplan"></canvas>
+  </div>
+  <script type="module" src="./script.js"></script>
+</body>
+</html>
