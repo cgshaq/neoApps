@@ -2,11 +2,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 const config = {
-  site: { width: 44, depth: 50, floorHeight: 3 },
+  site: { width: 44, depth: 50, floorHeight: 4, wallThickness: 0.2, gap: 10 },
   floors: [
     {
       name: 'First Floor',
-      elevation: 0,
       rooms: [
         { name: 'Room 1', x: 0, z: 0, width: 20, depth: 20, color: 0x8ecae6 },
         { name: 'Room 2', x: 20, z: 0, width: 14, depth: 20, color: 0xffb703 },
@@ -16,7 +15,6 @@ const config = {
     },
     {
       name: 'Second Floor',
-      elevation: 3,
       rooms: [
         { name: 'Room 3', x: 0, z: 0, width: 34, depth: 25, color: 0x90be6d },
         { name: 'Washroom 2', x: 34, z: 0, width: 10, depth: 10, color: 0x577590 },
@@ -34,10 +32,12 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xffffff);
 
 const camera = new THREE.PerspectiveCamera(45, window.innerWidth / (window.innerHeight * 0.8), 0.1, 1000);
-camera.position.set(60, 60, 60);
+const totalWidth = (config.floors.length - 1) * (config.site.width + config.site.gap);
+camera.position.set(totalWidth / 2 + 60, 60, 60);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
+controls.target.set(totalWidth / 2, 0, 0);
 
 const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
 scene.add(ambientLight);
@@ -45,38 +45,58 @@ const dirLight = new THREE.DirectionalLight(0xffffff, 0.6);
 dirLight.position.set(50, 50, 50);
 scene.add(dirLight);
 
-function createRoom(room, elevation) {
-  const height = config.site.floorHeight;
-  const geometry = new THREE.BoxGeometry(room.width, height, room.depth);
-  const material = new THREE.MeshLambertMaterial({ color: room.color, transparent: true, opacity: 0.9 });
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.position.set(
-    room.x + room.width / 2 - config.site.width / 2,
-    elevation + height / 2,
-    room.z + room.depth / 2 - config.site.depth / 2
+function createRoom(room) {
+  const group = new THREE.Group();
+  const { floorHeight, wallThickness } = config.site;
+
+  const floorGeom = new THREE.PlaneGeometry(room.width, room.depth);
+  const floorMat = new THREE.MeshLambertMaterial({ color: room.color });
+  const floor = new THREE.Mesh(floorGeom, floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = 0.01;
+  group.add(floor);
+
+  const wallMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
+  const halfW = room.width / 2;
+  const halfD = room.depth / 2;
+  const h = floorHeight;
+
+  const wallLongGeom = new THREE.BoxGeometry(room.width, h, wallThickness);
+  const northWall = new THREE.Mesh(wallLongGeom, wallMat);
+  northWall.position.set(0, h / 2, halfD);
+  const southWall = northWall.clone();
+  southWall.position.set(0, h / 2, -halfD);
+
+  const wallShortGeom = new THREE.BoxGeometry(wallThickness, h, room.depth);
+  const eastWall = new THREE.Mesh(wallShortGeom, wallMat);
+  eastWall.position.set(halfW, h / 2, 0);
+  const westWall = eastWall.clone();
+  westWall.position.set(-halfW, h / 2, 0);
+
+  group.add(northWall, southWall, eastWall, westWall);
+
+  group.position.set(
+    room.x + halfW - config.site.width / 2,
+    0,
+    room.z + halfD - config.site.depth / 2
   );
-  const edges = new THREE.LineSegments(
-    new THREE.EdgesGeometry(geometry),
-    new THREE.LineBasicMaterial({ color: 0x000000 })
-  );
-  mesh.add(edges);
-  return mesh;
+  return group;
 }
 
-function buildFloor(floor) {
+function buildFloor(floor, index) {
   const group = new THREE.Group();
   const baseGeometry = new THREE.PlaneGeometry(config.site.width, config.site.depth);
   const baseMaterial = new THREE.MeshLambertMaterial({ color: 0xf0f0f0, side: THREE.DoubleSide });
   const base = new THREE.Mesh(baseGeometry, baseMaterial);
   base.rotation.x = -Math.PI / 2;
-  base.position.y = floor.elevation;
   group.add(base);
 
-  floor.rooms.forEach(room => group.add(createRoom(room, floor.elevation)));
+  floor.rooms.forEach(room => group.add(createRoom(room)));
+  group.position.x = index * (config.site.width + config.site.gap);
   return group;
 }
 
-config.floors.forEach(floor => scene.add(buildFloor(floor)));
+config.floors.forEach((floor, idx) => scene.add(buildFloor(floor, idx)));
 
 function animate() {
   requestAnimationFrame(animate);
